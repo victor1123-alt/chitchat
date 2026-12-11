@@ -26,7 +26,7 @@ function makeIdentity() {
   return { name: `${names[randomInt(names.length)]}${randomInt(10, 100)}`, avatar: animalPhotos[randomInt(animalPhotos.length)], color: colors[randomInt(colors.length)] };
 }
 function roomSnapshot(room) {
-  return { id: room.id, messages: room.messages, members: [...room.members.values()] };
+  return { id: room.id, name: room.name, messages: room.messages, members: [...room.members.values()] };
 }
 function closeRoom(room, reason) {
   clearTimeout(room.hostDisconnectTimer);
@@ -36,12 +36,13 @@ function closeRoom(room, reason) {
   io.in(room.id).socketsLeave(room.id);
 }
 io.on("connection", socket => {
-  socket.on("room:create", (ack = () => {}) => {
+  socket.on("room:create", (payload = {}, ack = () => {}) => {
     let id;
     do { id = randomBytes(4).toString("hex").toUpperCase(); } while (rooms.has(id));
     const identity = makeIdentity();
     const hostToken = randomBytes(24).toString("hex");
-    const room = { id, host: socket.id, hostToken, hostIdentity: identity, hostDisconnectTimer: null, members: new Map([[socket.id, identity]]), messages: [] };
+    const name = typeof payload?.name === "string" ? payload.name.trim().slice(0, 40) : "";
+    const room = { id, name: name || "A little room", host: socket.id, hostToken, hostIdentity: identity, hostDisconnectTimer: null, members: new Map([[socket.id, identity]]), messages: [] };
     rooms.set(id, room);
     socket.join(id);
     ack({ ok: true, room: roomSnapshot(room), identity, hostToken });
